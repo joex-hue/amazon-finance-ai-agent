@@ -27,6 +27,10 @@ def create_app() -> Flask:
     def index():
         return send_from_directory(str(FRONTEND_DIR), "index.html")
 
+    @app.route("/favicon.ico")
+    def favicon():
+        return "", 204
+
     @app.route("/api/health", methods=["GET"])
     def health():
         return jsonify(
