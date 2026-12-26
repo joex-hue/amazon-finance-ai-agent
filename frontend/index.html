@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AmazonBiz-Agent · 跨境业务与财务对账助手</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">AB</div>
+      <div>
+        <h1>AmazonBiz-Agent</h1>
+        <p>亚马逊多站点业务与财务对账系统</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <select id="marketplaceFilter" aria-label="站点筛选">
+        <option value="">全部站点（US/DE/JP/UK）</option>
+        <option value="US">US 美国站</option>
+        <option value="DE">DE 德国站</option>
+        <option value="JP">JP 日本站</option>
+        <option value="UK">UK 英国站</option>
+      </select>
+      <span id="healthBadge" class="badge badge-ok">服务检查中...</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <span class="kpi-label">净销售额（USD）</span>
+        <strong class="kpi-val" id="kpiSales">--</strong>
+        <span class="kpi-sub" id="kpiUnits">--</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">核算净利润（USD）</span>
+        <strong class="kpi-val accent" id="kpiProfit">--</strong>
+        <span class="kpi-sub" id="kpiMargin">--</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">业财异常预警</span>
+        <strong class="kpi-val danger" id="kpiAlerts">--</strong>
+        <span class="kpi-sub" id="kpiRefundRate">--</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">财务回款差异（USD）</span>
+        <strong class="kpi-val warn" id="kpiDiff">--</strong>
+        <span class="kpi-sub" id="kpiReconcile">--</span>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <section class="panel agent-panel">
+        <div class="panel-head">
+          <h2>业务财务问答（DeepSeek Agent）</h2>
+          <span class="panel-hint">自动调用 SQL 工具并返回调用链</span>
+        </div>
+
+        <div class="quick-prompts">
+          <button class="chip" data-q="帮我巡检目前有哪些亏损 SKU、高退货或财务对账异常？">异常 SKU 与对账巡检</button>
+          <button class="chip" data-q="核算全部 SKU 的净利润、广告 ACoS 和净利率">全量 SKU 利润核算</button>
+          <button class="chip" data-q="查询美国站（US）销售额以及 AMZ-PET-05 的具体亏损原因">排查 US 站 AMZ-PET-05</button>
+          <button class="chip" data-q="汇总财务结算回款对账差异明细">财务回款差异对账</button>
+        </div>
+
+        <div class="chat-box" id="chatBox">
+          <div class="msg msg-bot">
+            <div class="msg-meta">系统提示</div>
+            <div class="msg-body">已连接业务订单表、广告花费表与财务结算表。点击上方常用查询或输入自然语言问题，Agent 会自动调用对应工具查库并输出分析结果。</div>
+          </div>
+        </div>
+
+        <form class="chat-input-row" id="chatForm">
+          <input
+            type="text"
+            id="chatInput"
+            placeholder="输入查询问题，例如：查看美国站利润和回款差异..."
+            autocomplete="off"
+          />
+          <button type="submit" id="sendBtn">查询</button>
+        </form>
+      </section>
+
+      <section class="right-stack">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>SKU 业财利润明细</h2>
+            <span class="panel-hint">净利 = 净销售 - 采购成本 - FBA费 - 佣金 - 广告费</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>SKU / 品名</th>
+                  <th>站点</th>
+                  <th>净销售</th>
+                  <th>广告 ACoS</th>
+                  <th>退货率</th>
+                  <th>净利润</th>
+                  <th>净利率</th>
+                </tr>
+              </thead>
+              <tbody id="skuTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>财务回款对账记录</h2>
+            <span class="panel-hint">未平账差异单自动标红</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>结算单号</th>
+                  <th>站点/月份</th>
+                  <th>应回款</th>
+                  <th>实到账</th>
+                  <th>差额</th>
+                  <th>对账状态与备注</th>
+                </tr>
+              </thead>
+              <tbody id="reconcileTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Agent 调用审计日志</h2>
+            <span class="panel-hint">记录运行模式、工具链与响应耗时</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>查询内容</th>
+                  <th>模式</th>
+                  <th>调用工具</th>
+                  <th>耗时</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
